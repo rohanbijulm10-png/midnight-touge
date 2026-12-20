@@ -1,10 +1,18 @@
 import {paints} from './car.js';
+import {load,save} from './settings.js';
+import {clock,ordinal} from './ai.js';
 
-const el=id=>document.getElementById(id);
+export const el=id=>document.getElementById(id);
+const format=n=>Math.floor(n).toLocaleString();
+const info={
+  drift:'Open session  /  Chain slides for a high score',
+  race:'3 laps  /  5 rivals  /  Mount Touge',
+  highway:'Endless traffic  /  Near misses at 140+ km/h',
+  boss:'1v1 sprint  /  Rohan  /  Extreme'
+};
+
 export function hud(car,audio,world){
-  let best=0,saved=0,high=false;
-  try{saved=best=Number(localStorage.getItem('touge.best'))||0}catch{}
-  el('best').textContent=best.toLocaleString();
+  let high=false,mode='drift',best=0;
   for(const [name,color] of paints){
     const chip=document.createElement('button');
     chip.style.setProperty('--paint',color);
@@ -25,31 +33,74 @@ export function hud(car,audio,world){
     el('waves').setAttribute('d',muted?'M14 8l5 5m0-5l-5 5':'M14 7q3 3 0 6m2-9q6 6 0 12');
     el('sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound');
   };
-  function save(){
-    if(best<=saved)return;
-    try{localStorage.setItem('touge.best',best);saved=best}catch{}
+  el('music').onclick=()=>{
+    const enabled=audio.music();
+    el('music').setAttribute('aria-pressed',enabled);
+    el('music').querySelector('span').textContent=enabled?'ON':'OFF';
+  };
+  const buttons=[...document.querySelectorAll('[data-mode]')];
+  const key=()=>mode==='highway'?'touge.highway':'touge.best';
+  function select(button){
+    mode=button.dataset.mode;
+    best=Number(load(key(),0));
+    buttons.forEach(b=>b.setAttribute('aria-pressed',b===button));
+    el('modeInfo').textContent=info[mode];
+    el('start').textContent=mode==='boss'?'MEET ROHAN':'START DRIVE';
+    el('currentMode').textContent=button.textContent.slice(2).toUpperCase();
+    el('scoreType').textContent=mode==='highway'?'NEAR MISS':'DRIFT';
   }
-  window.addEventListener('pagehide',save);
+  buttons.forEach(b=>b.onclick=()=>select(b));
+  select(buttons[0]);
+  el('start').disabled=false;
+  function store(){if(best>load(key(),0))save(key(),best)}
+  window.addEventListener('pagehide',store);
+  function leaderboard(r){
+    const order=r.order();
+    el('progress').textContent=(mode==='boss'?Math.max(0,Math.ceil(r.total-r.me.distance))+' M':
+      'LAP '+Math.max(1,Math.min(3,Math.floor(r.me.distance/r.lap)+1))+'/3')+'   •   '+ordinal(order.indexOf(r.me)+1)+'/'+order.length;
+    el('board').innerHTML=order.map((c,i)=>{
+      const delta=Math.round(c.distance-r.me.distance);
+      return '<div class="row '+(c===r.me?'me':'')+'">'+(i+1)+'　'+c.name+'<span>'+
+        (c.time?clock(c.time):c===r.me?'◆':(delta>0?'+':'')+delta+' m')+'</span></div>';
+    }).join('');
+    el('split').textContent=r.split?'LAST SPLIT   '+r.split:'SECTOR 01';
+  }
   return {
-    bind(start,resume,menu){
-      el('start').onclick=start;el('resume').onclick=resume;el('menu').onclick=menu;
-      el('start').disabled=false;el('start').textContent='START DRIVE';
-    },
-    show(mode){
-      save();
-      document.body.classList.toggle('play',mode!=='title');
-      for(const id of ['title','hud','pause'])el(id).hidden=id!==mode;
+    get mode(){return mode},
+    show(screen){
+      store();
+      document.body.dataset.screen=screen;
+      for(const id of ['title','hud','pause','options','results','intro'])el(id).hidden=id!==screen;
       document.activeElement.blur();
+      if(screen!=='hud')el('rush').style.opacity=0;
     },
-    update(d){
+    update(s){
+      const d=s.player,score=s.traffic||d;
       el('speed').textContent=String(Math.round(Math.abs(d.speed)*3.6)).padStart(3,'0');
       el('gear').textContent=d.gear;
       el('rpm').value=d.rpm;el('boost').value=d.boost;
-      const score=Math.floor(d.points);
-      el('points').textContent=score.toLocaleString();
-      el('combo').textContent='×'+d.multiplier.toFixed(1);
-      if(score>best){best=score;el('best').textContent=best.toLocaleString()}
-      if(!d.drifting)save();
+      el('points').textContent=format(score.points);
+      el('combo').textContent='×'+score.multiplier.toFixed(1);
+      best=Math.max(best,Math.floor(score.points));
+      el('best').textContent=format(best);
+      el('timer').textContent=clock(s.time);
+      el('raceInfo').hidden=!s.race;
+      if(s.race)leaderboard(s.race);
+      const banner=s.message||(s.race?.draft?'SLIPSTREAM':'');
+      el('banner').textContent=banner;el('banner').hidden=!banner;
+      el('rush').style.opacity=Math.min(.82,Math.max(0,d.speed-28)/54+(d.boosting?.4:0));
+    },
+    results(s){
+      const r=s.race,order=r?.order(),place=order?.indexOf(r.me)+1;
+      el('status').textContent=r?(r.done?'FINISH  //  '+ordinal(place)+' PLACE':'RACE RETIRED'):'SESSION COMPLETE';
+      el('resultTitle').textContent=r?(r.done?(place===1?'VICTORY':'FINISH'):'DNF'):'RUN STATS';
+      const row=(k,v)=>'<div class="row">'+k+'<b>'+v+'</b></div>';
+      el('summary').innerHTML=row('RUN TIME',clock(s.time))+row('TOP DRIFT',format(s.top))+
+        row('DRIFT SCORE',format(s.player.points))+
+        (s.traffic?row('NEAR MISSES',s.traffic.passes)+row('TRAFFIC SCORE',format(s.traffic.points)):'')+
+        (!r?row('PERSONAL BEST',format(best)):'')+
+        (r?.done?'<hr> PODIUM'+order.slice(0,3).map((c,i)=>row(ordinal(i+1)+'　'+c.name,c.time?clock(c.time):Math.ceil(r.total-c.distance)+' m left')).join(''):'')+
+        (s.taunt?'<p>ROHAN　/　'+s.taunt+'</p>':'');
     }
   };
 }

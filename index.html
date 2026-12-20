@@ -3,36 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MIDNIGHT TOUGE · Free Drift</title>
+<title>MIDNIGHT TOUGE · V2</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./styles.css">
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}
 </script>
 </head>
-<body>
-<div id="shade"></div>
+<body data-screen="title">
+<div id="shade"></div><div id="rush"></div>
 <header>
- <div class="brand"><svg viewBox="0 0 66 32" width="58" fill="currentColor"><path d="M0 28 25 4h9L9 28zm15 0L40 4h9l-7 24h-9l4-13-13 13zm32 0 6-21 12 21z"/></svg>峠 <i></i> 01</div>
+ <div class="brand"><svg viewBox="0 0 66 32" width="52" fill="currentColor"><path d="M0 28 25 4h9L9 28zm15 0L40 4h9l-7 24h-9l4-13-13 13zm32 0 6-21 12 21z"/></svg>ASTRA <i></i> V.02</div>
  <nav>
- <button id="quality"><svg viewBox="0 0 20 20"><path d="M3 16v-4m6 4V8m6 8V4" stroke-width="3"/></svg><span>MEDIUM</span></button>
+ <button id="quality" title="Rendering quality"><svg viewBox="0 0 20 20"><path d="M3 16v-4m6 4V8m6 8V4" stroke-width="3"/></svg><span>MEDIUM</span></button>
+ <button id="music" aria-label="Toggle music" title="Music"><svg viewBox="0 0 20 20"><path d="M7 15V5l10-2v10M7 8l10-2"/><ellipse cx="4.5" cy="15" rx="2.5" ry="2"/><ellipse cx="14.5" cy="13" rx="2.5" ry="2"/></svg><span>OFF</span></button>
  <button id="sound" aria-label="Mute sound"><svg viewBox="0 0 20 20"><path d="M2 8h4l5-4v12l-5-4H2z"/><path id="waves" d="M14 7q3 3 0 6m2-9q6 6 0 12"/></svg></button>
+ <button id="settings" aria-label="Key settings"><svg viewBox="0 0 20 20"><path d="M2 6h6m4 0h6M2 14h10m4 0h2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="14" r="2"/></svg>SETTINGS</button>
  </nav>
 </header>
 <main id="title">
- <div class="eyebrow"><b></b> フリードリフト <i></i> FREE DRIFT</div>
  <h1>MIDNIGHT<br><em>TOUGE</em></h1>
- <div class="paint">PAINT <i></i> <span id="color"></span></div>
- <div id="chips"></div>
+ <div class="eyebrow">SELECT MODE <i></i> <span>モード選択</span></div>
+ <div id="modes">
+  <button data-mode="drift"><small>01</small><svg viewBox="0 0 32 32"><path d="M4 29C-2 16 34 17 21 3M14 29C8 19 40 17 27 3"/></svg>Free Drift</button>
+  <button data-mode="race"><small>02</small><svg viewBox="0 0 32 32"><path d="M3 30 10 3h20l-4 16H6M8 11h20M16 3l-4 16m11-16-4 16"/></svg>Street Race</button>
+  <button data-mode="highway"><small>03</small><svg viewBox="0 0 32 32"><path d="M3 29 12 3m8 0 9 26M16 3v5m0 4v6m0 4v7"/></svg>Midnight Highway</button>
+  <button data-mode="boss"><small>04</small><svg viewBox="0 0 32 32"><path d="M3 8l7 6 6-10 6 10 7-6-3 15H6zM6 27h20"/></svg>Boss Duel <b>ROHAN</b></button>
+ </div>
+ <p id="modeInfo"></p>
  <button class="action" id="start" disabled>LOADING</button>
+ <div id="garage"><div class="paint">BODY PAINT <i></i> <span id="color"></span></div><div id="chips"></div></div>
+ <footer><div><kbd data-key="KeyW"></kbd><kbd data-key="KeyA"></kbd><kbd data-key="KeyS"></kbd><kbd data-key="KeyD"></kbd> DRIVE</div><div><kbd data-key="Space"></kbd> DRIFT</div><div><kbd data-key="ShiftLeft"></kbd> BOOST</div><div><kbd data-key="KeyC"></kbd> CAMERA</div><div><kbd data-key="Escape"></kbd> PAUSE</div></footer>
 </main>
 <section id="hud" hidden>
- <div class="score">DRIFT <strong id="points">0</strong><b id="combo">×1.0</b><small>BEST &nbsp; <span id="best"></span></small></div>
- <div class="dash"><strong id="speed">000</strong> KM/H <b id="gear">1</b>
+ <div id="raceInfo" class="carbon" hidden><div id="progress"></div><div id="board"></div><div id="split"></div></div>
+ <div id="timer" class="carbon"></div><div id="banner" hidden></div>
+ <div class="score carbon"><span id="scoreType">DRIFT</span> <strong id="points">0</strong> <b id="combo">×1.0</b><small>BEST &nbsp; <span id="best"></span></small></div>
+ <div class="dash carbon"><strong id="speed">000</strong> KM/H <b id="gear">1</b>
  <label>RPM <meter id="rpm" max="8500"></meter></label><label>N₂O <meter id="boost"></meter></label></div>
 </section>
-<section id="pause" hidden><div class="eyebrow">FREE DRIFT</div><h2>PAUSED</h2><button class="action" id="resume">RESUME</button><button id="menu">BACK TO TITLE</button></section>
-<footer><div><kbd>W A S D</kbd> DRIVE</div><div><kbd>SPACE</kbd> HANDBRAKE</div><div><kbd>SHIFT</kbd> BOOST</div><div><kbd>C</kbd> CAMERA</div><div><kbd>ESC</kbd> PAUSE</div></footer>
+<section id="intro" hidden>
+ <img id="portrait" src="./rohan.png" fetchpriority="high" alt="Rohan leaning against his lime and graphite Touge-Spec GTR">
+ <div><div class="eyebrow">BOSS DUEL // MOUNT TOUGE</div>
+ <p>BOSS</p><h2>ROHAN</h2>
+ <p>VEHICLE &nbsp; / &nbsp; <b>TOUGE-SPEC GTR</b></p>
+ <p>THREAT &nbsp; / &nbsp; <b>EXTREME</b></p>
+ <button class="action" id="challenge">CHALLENGE</button><button class="menu">BACK TO TITLE</button></div>
+</section>
+<section id="pause" class="modal" hidden><div class="eyebrow" id="currentMode"></div><h2>PAUSED</h2><button class="action" id="resume">RESUME</button><button id="edit">KEY SETTINGS</button><button id="end">END RUN</button><button class="menu">BACK TO TITLE</button></section>
+<section id="options" class="modal" hidden><h2>CONTROLS</h2><p>Choose an action and press a key. Shared keys swap actions.</p><div id="bindings"></div><button id="reset">RESET TO DEFAULTS</button><button class="action" id="back">DONE</button></section>
+<section id="results" class="modal" hidden><div class="eyebrow" id="status"></div><h2 id="resultTitle"></h2><div id="summary" class="carbon"></div><button class="action" id="retry">RUN AGAIN</button><button class="menu">BACK TO TITLE</button></section>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ export function driver(){
   };
 }
 
-export function step(d,keys,dt){
+export function step(d,keys,dt,surface=contact){
   const gas=keys.has('KeyW')||keys.has('ArrowUp');
   const brake=keys.has('KeyS')||keys.has('ArrowDown');
   const left=keys.has('KeyA')||keys.has('ArrowLeft');
@@ -40,7 +40,7 @@ export function step(d,keys,dt){
   d.yaw=d.heading+d.slip;
   const dx=-Math.sin(d.heading),dz=-Math.cos(d.heading);
   d.pos.x+=dx*d.speed*dt;d.pos.z+=dz*d.speed*dt;
-  const hit=contact(d.pos,d.index);
+  const hit=surface(d.pos,d.index);
   d.pos.y=hit.height;d.index=hit.index;
   d.pitch=hit.slope*(-Math.sin(d.yaw)*hit.right.z+Math.cos(d.yaw)*hit.right.x);
   d.bank=hit.slope*(Math.cos(d.yaw)*hit.right.z+Math.sin(d.yaw)*hit.right.x);

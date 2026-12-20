@@ -93,9 +93,9 @@ export function createScene() {
   const renderer=new T.WebGLRenderer({powerPreference:'high-performance'});
   document.body.prepend(renderer.domElement);
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.18;
+  renderer.toneMappingExposure=1.08;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(57,1,.05,700);
-  scene.fog=new T.FogExp2(0x332952,.008);
+  scene.fog=new T.FogExp2(0x211936,.008);
   scene.environment=studio();
   const sky=mesh(scene,new T.CylinderGeometry(460,460,736,128,1,true),
     new T.MeshBasicMaterial({map:panorama(),side:T.BackSide,fog:false,toneMapped:false}));
@@ -106,7 +106,7 @@ export function createScene() {
   key.position.set(5,9,-6);scene.add(key);
   const composer=new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene,camera));
-  composer.addPass(new UnrealBloomPass(new T.Vector2(1,1),.45,.42,.84));
+  composer.addPass(new UnrealBloomPass(new T.Vector2(1,1),.51,.29,.93));
   composer.addPass(new OutputPass());
   let high=false;
   function resize(){

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mesh,metal,basic,texture,glow,random} from './scene.js';
+import {mesh,box,metal,basic,texture,glow,random} from './scene.js';
 
 export const halfWidth=8;
 const V=T.Vector3;
@@ -27,12 +27,12 @@ export function contact(pos,index){
     if(dx*dx+dz*dz>=dist)continue;
     dist=dx*dx+dz*dz;
     const right=frames[i].right.clone().lerp(frames[i+1].right,t).normalize();
-    best={index:i,height:p.y,right,lateral:dx*right.x+dz*right.z,slope:d.y/d.length()};
+    best={index:i,t,height:p.y,right,lateral:dx*right.x+dz*right.z,slope:d.y/d.length()};
   }
   return best;
 }
 
-function asphalt(r) {
+export function asphalt(r) {
   const map=texture(512,512,(c,w,h)=>{
     const data=c.createImageData(w,h);
     for(let i=0;i<data.data.length;i+=4){
@@ -56,7 +56,7 @@ function asphalt(r) {
     }
   });
   rough.colorSpace=T.NoColorSpace;rough.wrapT=T.RepeatWrapping;
-  return new T.MeshStandardMaterial({map,roughnessMap:rough,roughness:.8,metalness:.28,bumpMap:rough,bumpScale:.016,envMapIntensity:.45});
+  return new T.MeshStandardMaterial({map,roughnessMap:rough,roughness:.58,metalness:.34,bumpMap:rough,bumpScale:.016,envMapIntensity:.59});
 }
 
 export function createTrack(scene) {
@@ -156,4 +156,38 @@ export function createTrack(scene) {
     }
   }
   batches.forEach(build=>build());
+}
+
+export const length=path.getLength();
+export function progress(pos,index){
+  const hit=contact(pos,index);
+  return (hit.index+hit.t)*length/n;
+}
+export function wrap(delta){
+  return delta-length*Math.round(delta/length);
+}
+export function sample(distance,lane=0){
+  const u=T.MathUtils.euclideanModulo(distance/length,1)*n;
+  const i=Math.floor(u),t=u-i;
+  const a=frames[i],b=frames[i+1];
+  const f=a.f.clone().lerp(b.f,t).normalize();
+  return {pos:a.at(lane).lerp(b.at(lane),t),yaw:Math.atan2(-f.x,-f.z),pitch:Math.asin(f.y),index:i};
+}
+
+export function gates(parent,finish){
+  for(let i=1;i<=4;i++){
+    const g=new T.Group(),p=sample(finish*i/4);
+    parent.add(g);g.position.copy(p.pos);g.rotation.y=p.yaw;
+    const light=basic(i===4?new T.Color(1.1,1.1,1.1):new T.Color(.8,2,.04));
+    for(const s of [-1,1])box(g,light,s*7.9,3,0,.09,6,.09);
+    const map=texture(1024,96,c=>{
+      for(let y=0;y<4;y++)for(let x=0;x<43;x++){
+        c.fillStyle=(x+y)%2?'#161a19':'#edffdc';c.fillRect(x*24,y*24,24,24);
+      }
+      c.fillStyle='#111614';c.fillRect(275,0,474,96);
+      c.fillStyle='#baff30';c.font='italic 900 60px sans-serif';c.textAlign='center';
+      c.fillText(i===4?'FINISH':'SPLIT   0'+i,512,70);
+    });
+    box(g,new T.MeshBasicMaterial({map}),0,5.6,0,16,1.5,.1);
+  }
 }
