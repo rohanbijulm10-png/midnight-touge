@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MIDNIGHT TOUGE · V2</title>
+<title>MIDNIGHT TOUGE · V3</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./styles.css">
 <script type="importmap">
@@ -13,8 +13,11 @@
 <body data-screen="title">
 <div id="shade"></div><div id="rush"></div>
 <header>
- <div class="brand"><svg viewBox="0 0 66 32" width="52" fill="currentColor"><path d="M0 28 25 4h9L9 28zm15 0L40 4h9l-7 24h-9l4-13-13 13zm32 0 6-21 12 21z"/></svg>ASTRA <i></i> V.02</div>
+ <div class="brand"><svg viewBox="0 0 66 32" width="52" fill="currentColor"><path d="M0 28 25 4h9L9 28zm15 0L40 4h9l-7 24h-9l4-13-13 13zm32 0 6-21 12 21z"/></svg>ASTRA <i></i> V.03</div>
  <nav>
+ <span class="balance"></span>
+ <button id="shop">DEALERSHIP</button>
+ <button id="collection">GARAGE</button>
  <button id="quality" title="Rendering quality"><svg viewBox="0 0 20 20"><path d="M3 16v-4m6 4V8m6 8V4" stroke-width="3"/></svg><span>MEDIUM</span></button>
  <button id="music" aria-label="Toggle music" title="Music"><svg viewBox="0 0 20 20"><path d="M7 15V5l10-2v10M7 8l10-2"/><ellipse cx="4.5" cy="15" rx="2.5" ry="2"/><ellipse cx="14.5" cy="13" rx="2.5" ry="2"/></svg><span>OFF</span></button>
  <button id="sound" aria-label="Mute sound"><svg viewBox="0 0 20 20"><path d="M2 8h4l5-4v12l-5-4H2z"/><path id="waves" d="M14 7q3 3 0 6m2-9q6 6 0 12"/></svg></button>
@@ -32,9 +35,37 @@
  </div>
  <p id="modeInfo"></p>
  <button class="action" id="start" disabled>LOADING</button>
- <div id="garage"><div class="paint">BODY PAINT <i></i> <span id="color"></span></div><div id="chips"></div></div>
+ <div id="garage"><div class="paint"><span id="equipped"></span> <i></i> <span id="color"></span></div><div id="chips"></div></div>
  <footer><div><kbd data-key="KeyW"></kbd><kbd data-key="KeyA"></kbd><kbd data-key="KeyS"></kbd><kbd data-key="KeyD"></kbd> DRIVE</div><div><kbd data-key="Space"></kbd> DRIFT</div><div><kbd data-key="ShiftLeft"></kbd> BOOST</div><div><kbd data-key="KeyC"></kbd> CAMERA</div><div><kbd data-key="Escape"></kbd> PAUSE</div></footer>
 </main>
+<section id="showroom" hidden>
+ <div class="showNav">
+  <button id="closeShow">❮ &nbsp; BACK</button>
+  <button id="dealTab">DEALERSHIP</button><button id="garageTab">GARAGE</button>
+  <span class="balance"></span>
+ </div>
+ <aside>
+  <div class="filters">
+   <select id="brand" aria-label="Brand"><option value="">All brands</option></select>
+   <select id="tier" aria-label="Tier"><option value="">All tiers</option></select>
+  </div>
+  <div class="row"><span id="count"></span><span id="fleet"></span></div>
+  <div id="inventory"></div>
+ </aside>
+ <div id="modelTitle"><span id="className"></span><h2 id="model"></h2><span id="edition"></span></div>
+ <div id="specs" class="carbon">
+  <div><div id="compare"></div><div id="stats"></div></div>
+  <div id="purchase">
+   <span id="price"></span><button id="buy" class="action"></button><small id="reason"></small>
+  </div>
+  <div id="custom">
+   <div class="filters"><select id="finish" aria-label="Finish"><option>Metallic</option><option>Gloss</option><option>Matte</option><option>Carbon</option></select>
+   <label>PAINT<input type="color" id="paint"></label><label>RIMS<input type="color" id="rim"></label></div>
+   <label>UNDERGLOW<input type="checkbox" id="neon"></label>
+   <button class="action" id="equip"></button>
+  </div>
+ </div>
+</section>
 <section id="hud" hidden>
  <div id="raceInfo" class="carbon" hidden><div id="progress"></div><div id="board"></div><div id="split"></div></div>
  <div id="timer" class="carbon"></div><div id="banner" hidden></div>
@@ -44,10 +75,10 @@
 </section>
 <section id="intro" hidden>
  <img id="portrait" src="./rohan.png" fetchpriority="high" alt="Rohan leaning against his lime and graphite Touge-Spec GTR">
- <div><div class="eyebrow">BOSS DUEL // MOUNT TOUGE</div>
+ <div><div class="eyebrow">BOSS DUEL // DEVIL’S SPINE</div>
  <p>BOSS</p><h2>ROHAN</h2>
- <p>VEHICLE &nbsp; / &nbsp; <b>TOUGE-SPEC GTR</b></p>
- <p>THREAT &nbsp; / &nbsp; <b>EXTREME</b></p>
+ <p>VEHICLE &nbsp; / &nbsp; <b>KRONOS JSK-C</b></p>
+ <p>THREAT &nbsp; / &nbsp; <b>EXTREME</b></p><p>3 LAPS &nbsp; / &nbsp; 500,000 CR + PINK SLIP</p>
  <button class="action" id="challenge">CHALLENGE</button><button class="menu">BACK TO TITLE</button></div>
 </section>
 <section id="pause" class="modal" hidden><div class="eyebrow" id="currentMode"></div><h2>PAUSED</h2><button class="action" id="resume">RESUME</button><button id="edit">KEY SETTINGS</button><button id="end">END RUN</button><button class="menu">BACK TO TITLE</button></section>

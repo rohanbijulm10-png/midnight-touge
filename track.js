@@ -9,28 +9,50 @@ const path=new T.CatmullRomCurve3([
   [230,24,-62],[256,20,-23],[234,15,35],[174,11,85],[125,6,157],
   [55,4,181],[5,1,142],[0,0,72]
 ].map(p=>new V(...p)),true);
-path.arcLengthDivisions=3000;
-const n=Math.round(path.getLength()/2);
-const centers=path.getSpacedPoints(n);
-const frames=centers.map((p,i)=>{
-  const f=path.getTangentAt(i/n),right=new V(-f.z,0,f.x).normalize();
-  return {p,f,right,at:(x,y=0)=>p.clone().addScaledVector(right,x).add(new V(0,y,0))};
-});
+export function circuit(path,bounds=()=>({})){
+  path.arcLengthDivisions=3000;
+  const n=Math.round(path.getLength()/2);
+  const centers=path.getSpacedPoints(n);
+  const frames=centers.map((p,i)=>{
+    const f=path.getTangentAt(i/n),right=new V(-f.z,0,f.x).normalize();
+    return {p,f,right,at:(x,y=0)=>p.clone().addScaledVector(right,x).add(new V(0,y,0))};
+  });
 
-// Project onto nearby segments so the road mesh and contact surface agree.
-export function contact(pos,index){
-  let best,dist=Infinity;
-  for(let j=index-4;j<=index+4;j++){
-    const i=(j+n)%n,a=centers[i],b=centers[i+1],d=b.clone().sub(a);
-    const t=T.MathUtils.clamp(((pos.x-a.x)*d.x+(pos.z-a.z)*d.z)/(d.x*d.x+d.z*d.z),0,1);
-    const p=a.clone().addScaledVector(d,t),dx=pos.x-p.x,dz=pos.z-p.z;
-    if(dx*dx+dz*dz>=dist)continue;
-    dist=dx*dx+dz*dz;
-    const right=frames[i].right.clone().lerp(frames[i+1].right,t).normalize();
-    best={index:i,t,height:p.y,right,lateral:dx*right.x+dz*right.z,slope:d.y/d.length()};
+  // Project onto nearby segments so the road mesh and contact surface agree.
+  function contact(pos,index){
+    let best,dist=Infinity;
+    for(let j=index-4;j<=index+4;j++){
+      const i=(j+n)%n,a=centers[i],b=centers[i+1],d=b.clone().sub(a);
+      const t=T.MathUtils.clamp(((pos.x-a.x)*d.x+(pos.z-a.z)*d.z)/(d.x*d.x+d.z*d.z),0,1);
+      const p=a.clone().addScaledVector(d,t),dx=pos.x-p.x,dz=pos.z-p.z;
+      if(dx*dx+dz*dz>=dist)continue;
+      dist=dx*dx+dz*dz;
+      const right=frames[i].right.clone().lerp(frames[i+1].right,t).normalize();
+      best={index:i,t,height:p.y,right,lateral:dx*right.x+dz*right.z,slope:d.y/d.length()};
+    }
+    return {...best,...bounds((best.index+best.t)*length/n)};
   }
-  return best;
+
+  const length=path.getLength();
+  function progress(pos,index){
+    const hit=contact(pos,index);
+    return (hit.index+hit.t)*length/n;
+  }
+  function wrap(delta){
+    return delta-length*Math.round(delta/length);
+  }
+  function sample(distance,lane=0){
+    const u=T.MathUtils.euclideanModulo(distance/length,1)*n;
+    const i=Math.floor(u),t=u-i;
+    const a=frames[i],b=frames[i+1];
+    const f=a.f.clone().lerp(b.f,t).normalize();
+    return {pos:a.at(lane).lerp(b.at(lane),t),yaw:Math.atan2(-f.x,-f.z),pitch:Math.asin(f.y),index:i};
+  }
+
+  return {length,n,frames,contact,progress,sample,wrap,bounds};
 }
+export const mountain=circuit(path);
+export const {length,n,frames,contact,progress,sample,wrap}=mountain;
 
 export function asphalt(r) {
   const map=texture(512,512,(c,w,h)=>{
@@ -158,28 +180,12 @@ export function createTrack(scene) {
   batches.forEach(build=>build());
 }
 
-export const length=path.getLength();
-export function progress(pos,index){
-  const hit=contact(pos,index);
-  return (hit.index+hit.t)*length/n;
-}
-export function wrap(delta){
-  return delta-length*Math.round(delta/length);
-}
-export function sample(distance,lane=0){
-  const u=T.MathUtils.euclideanModulo(distance/length,1)*n;
-  const i=Math.floor(u),t=u-i;
-  const a=frames[i],b=frames[i+1];
-  const f=a.f.clone().lerp(b.f,t).normalize();
-  return {pos:a.at(lane).lerp(b.at(lane),t),yaw:Math.atan2(-f.x,-f.z),pitch:Math.asin(f.y),index:i};
-}
-
-export function gates(parent,finish){
+export function gates(parent,finish,route=mountain){
   for(let i=1;i<=4;i++){
-    const g=new T.Group(),p=sample(finish*i/4);
+    const g=new T.Group(),p=route.sample(finish*i/4);
     parent.add(g);g.position.copy(p.pos);g.rotation.y=p.yaw;
     const light=basic(i===4?new T.Color(1.1,1.1,1.1):new T.Color(.8,2,.04));
-    for(const s of [-1,1])box(g,light,s*7.9,3,0,.09,6,.09);
+    for(const s of [-1,1])box(g,light,s*(route===mountain?7.9:5.3),3,0,.09,6,.09);
     const map=texture(1024,96,c=>{
       for(let y=0;y<4;y++)for(let x=0;x<43;x++){
         c.fillStyle=(x+y)%2?'#161a19':'#edffdc';c.fillRect(x*24,y*24,24,24);

@@ -77,12 +77,20 @@ function panorama() {
 }
 
 function studio() {
-  const map=texture(512,256,(c,w,h)=>{
+  const map=texture(1024,512,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
     ['#5062ad','#a3bfff','#4945ae','#ff82ae','#151832','#283363'].forEach((v,i)=>g.addColorStop([0,.24,.39,.48,.51,1][i],v));
     c.fillStyle=g;c.fillRect(0,0,w,h);
+    const r=random(453);
+    for(let x=0;x<w;x+=14){
+      const y=245-r()*48;
+      c.fillStyle='#10152b';c.fillRect(x,y,14,260-y);
+      for(let b=y+2;b<254;b+=5){
+        c.fillStyle=r()>.55?'#ffd483':'#91dfff';c.fillRect(x+3,b,6,2);
+      }
+    }
     for(let i=0;i<8;i++){
-      c.fillStyle=i%2?'#fff6d8':'#c6fdff';c.fillRect(i*64,76+i%3*15,50,7);
+      c.fillStyle=i%2?'#fff6d8':'#c6fdff';c.fillRect(i*128,126+i%3*24,110,12);
     }
   });
   map.mapping=T.EquirectangularReflectionMapping;
@@ -96,7 +104,9 @@ export function createScene() {
   renderer.toneMappingExposure=1.08;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(57,1,.05,700);
   scene.fog=new T.FogExp2(0x211936,.008);
-  scene.environment=studio();
+  const pmrem=new T.PMREMGenerator(renderer),city=studio();
+  scene.environment=pmrem.fromEquirectangular(city).texture;
+  city.dispose();pmrem.dispose();
   const sky=mesh(scene,new T.CylinderGeometry(460,460,736,128,1,true),
     new T.MeshBasicMaterial({map:panorama(),side:T.BackSide,fog:false,toneMapped:false}));
   const moon=mesh(sky,new T.SphereGeometry(13,32,24),new T.MeshBasicMaterial({color:0xffebdd,fog:false}),-242,91,-294);
@@ -118,7 +128,7 @@ export function createScene() {
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   }
   window.addEventListener('resize',resize);resize();
-  return {scene,camera,quality(value){high=value;resize()},render(){
+  return {scene,camera,sky,quality(value){high=value;resize()},render(){
     sky.position.copy(camera.position);composer.render();
   }};
 }

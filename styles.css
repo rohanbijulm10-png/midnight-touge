@@ -94,3 +94,52 @@ h2{font-size:min(7vw,9vh);transform-origin:center;margin:.2em 0}
  #intro>div{background:#060812bd;padding:2em}
 }
 @media(max-height:520px){:root{font-size:8px}footer{display:none}.modal{gap:1vh}}
+
+/* Showroom */
+.balance{color:var(--amber);font-weight:900;font-style:italic;font-size:1.25em;white-space:nowrap}
+#shop,#collection{color:var(--lime);border-color:#bcff3566}
+#showroom{background:linear-gradient(90deg,#040810fa 0 23%,transparent 43%),linear-gradient(#05091af0,transparent 31%,transparent 65%,#030713df);font-size:clamp(10px,.92vw,17px)}
+.showNav{position:absolute;left:3vw;right:3vw;top:3.5vh;display:flex;gap:1em;align-items:center}
+.showNav .balance{margin-left:auto}
+.showNav [aria-pressed=true],#inventory [aria-pressed=true]{background:var(--lime);color:#111}
+aside{position:absolute;top:14vh;left:3vw;width:24vw;height:81vh;display:flex;flex-direction:column}
+.filters{display:flex;gap:.6em;align-items:center}
+select{min-width:0;background:#111720;color:white;letter-spacing:.06em;font:bold 1em Arial,sans-serif;padding:.85em .5em;border:1px solid #57616b;border-radius:3px;flex:1}
+aside .row{color:var(--lime);font-size:.86em;margin:1.65em 0}
+#inventory{display:grid;align-content:start;gap:.52em;overflow-y:auto;padding-right:.55em;scrollbar-color:var(--lime) #172035;scrollbar-width:thin}
+#inventory button{justify-content:start;text-align:left;background-color:#131925c9;letter-spacing:.07em;height:5.6em;font-size:1.04em;font-style:italic}
+#inventory button[aria-pressed=true] small{color:#242b1d}
+#inventory button span{font-size:1.2em;opacity:.74;padding-right:.9em;border-right:1px solid}
+#modelTitle{position:absolute;left:32vw;top:14vh;text-shadow:0 2px 8px #070921}
+#modelTitle h2{font-size:min(4vw,6.5vh);margin:.2em 0 .32em;transform-origin:left}
+#className,#edition{color:var(--lime);letter-spacing:.22em}
+#edition{color:var(--amber);font-size:.9em}
+#specs{position:absolute;left:31vw;right:3vw;bottom:5vh;display:grid;align-items:center;grid-template-columns:1.25fr 1fr;gap:4vw;padding:2.4vh 2vw}
+#compare{color:var(--lime);font-size:.88em;margin-bottom:.95em}
+.metric{display:grid;grid-template-columns:5.8em 3em 1fr 3em;gap:.42em;margin:.68em 0;font-style:italic;align-items:center;font-size:.94em;color:#bac3d2}
+.metric b{color:var(--lime)}
+.metric i{display:block;border:none;transform:skew(-15deg);height:.34em;background:var(--lime)}
+.metric span{background:#303742}
+.metric i+i{margin-top:.18em;background:#abbaca}
+#price{font-size:1.9em;font-style:italic;color:var(--amber)}
+#specs .action{margin:.72em 0 0;width:100%;font-size:1.16em;height:5.7vh}
+#specs button:disabled{background:#525c69;color:#e7ecf3;cursor:default}
+#custom label{margin:0;gap:.7em;font-size:.89em}
+#custom>label{margin-top:1em}
+#custom input{cursor:pointer;accent-color:var(--lime);width:2.8em}
+input[type=color]{background:none;padding:0;border:none}
+@media(max-width:970px){
+ nav{gap:.45em}nav button{padding:0 .8em}
+ #showroom{font-size:9px}
+}
+@media(max-aspect-ratio:1/1){
+ header{top:2vh}nav{flex-wrap:wrap;justify-content:end}
+ aside{left:2vw;width:29vw;top:11vh;height:55vh}
+ .filters{flex-wrap:wrap}aside select{flex-basis:100%;padding:.44em}
+ #inventory button{padding:.4em;gap:.4em}#inventory button span{padding-right:.3em}
+ #modelTitle{left:35vw;top:14vh}
+ #specs{left:2vw;bottom:3vh;gap:2vw;grid-template-columns:1fr 1fr}
+ #showroom{font-size:clamp(7px,1.4vw,11px)}
+ .showNav{gap:.5em}.showNav button{padding:.6em}
+ #specs .action{padding:.5em .9em;letter-spacing:.05em}
+}

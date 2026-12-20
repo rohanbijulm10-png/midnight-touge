@@ -1,3 +1,4 @@
+import {credits} from './carRoster.js';
 import {paints} from './car.js';
 import {load,save} from './settings.js';
 import {clock,ordinal} from './ai.js';
@@ -8,22 +9,31 @@ const info={
   drift:'Open session  /  Chain slides for a high score',
   race:'3 laps  /  5 rivals  /  Mount Touge',
   highway:'Endless traffic  /  Near misses at 140+ km/h',
-  boss:'1v1 sprint  /  Rohan  /  Extreme'
+  boss:'Devil’s Spine  /  3 laps  /  Extreme'
 };
 
-export function hud(car,audio,world){
+export function hud(car,audio,world,wallet){
   let high=false,mode='drift',best=0;
+  function refreshCar(){
+    const model=wallet.equipped,style=wallet.style(model);
+    car.configure(model,style);
+    el('equipped').textContent=model.id;
+    el('color').textContent=style.finish.toUpperCase();
+    for(const b of document.querySelectorAll('.balance'))b.textContent=credits(wallet.balance);
+    for(const button of el('chips').children)button.setAttribute('aria-pressed',button.dataset.paint===style.color);
+  }
   for(const [name,color] of paints){
     const chip=document.createElement('button');
     chip.style.setProperty('--paint',color);
     chip.setAttribute('aria-label',name);
+    chip.dataset.paint=color;
     chip.onclick=()=>{
-      car.paint(color);el('color').textContent=name;
+      wallet.customize(wallet.equipped,{color});refreshCar();el('color').textContent=name;
       for(const button of el('chips').children)button.setAttribute('aria-pressed',button===chip);
     };
     el('chips').append(chip);
   }
-  el('chips').firstChild.click();
+  refreshCar();
   el('quality').onclick=()=>{
     high=!high;world.quality(high);
     el('quality').querySelector('span').textContent=high?'HIGH':'MEDIUM';
@@ -56,7 +66,7 @@ export function hud(car,audio,world){
   window.addEventListener('pagehide',store);
   function leaderboard(r){
     const order=r.order();
-    el('progress').textContent=(mode==='boss'?Math.max(0,Math.ceil(r.total-r.me.distance))+' M':
+    el('progress').textContent=(
       'LAP '+Math.max(1,Math.min(3,Math.floor(r.me.distance/r.lap)+1))+'/3')+'   •   '+ordinal(order.indexOf(r.me)+1)+'/'+order.length;
     el('board').innerHTML=order.map((c,i)=>{
       const delta=Math.round(c.distance-r.me.distance);
@@ -69,8 +79,9 @@ export function hud(car,audio,world){
     get mode(){return mode},
     show(screen){
       store();
+      if(screen==='title')refreshCar();
       document.body.dataset.screen=screen;
-      for(const id of ['title','hud','pause','options','results','intro'])el(id).hidden=id!==screen;
+      for(const id of ['title','hud','pause','options','results','intro','showroom'])el(id).hidden=id!==screen;
       document.activeElement.blur();
       if(screen!=='hud')el('rush').style.opacity=0;
     },
@@ -94,8 +105,13 @@ export function hud(car,audio,world){
       const r=s.race,order=r?.order(),place=order?.indexOf(r.me)+1;
       el('status').textContent=r?(r.done?'FINISH  //  '+ordinal(place)+' PLACE':'RACE RETIRED'):'SESSION COMPLETE';
       el('resultTitle').textContent=r?(r.done?(place===1?'VICTORY':'FINISH'):'DNF'):'RUN STATS';
+      if(s.reward.win){
+        el('status').textContent='BOSS DEFEATED // PINK SLIP CLAIMED';
+        el('resultTitle').textContent='JSK-C';
+      }
       const row=(k,v)=>'<div class="row">'+k+'<b>'+v+'</b></div>';
-      el('summary').innerHTML=row('RUN TIME',clock(s.time))+row('TOP DRIFT',format(s.top))+
+      el('summary').innerHTML=row('EARNED','+'+credits(s.reward.amount))+row('BALANCE',credits(wallet.balance))+
+        row('RUN TIME',clock(s.time))+row('TOP DRIFT',format(s.top))+
         row('DRIFT SCORE',format(s.player.points))+
         (s.traffic?row('NEAR MISSES',s.traffic.passes)+row('TRAFFIC SCORE',format(s.traffic.points)):'')+
         (!r?row('PERSONAL BEST',format(best)):'')+

@@ -54,7 +54,7 @@ export function engine(){
     mute(){muted=!muted;volume();return muted},
     update(d){
       const t=ctx.currentTime;
-      motor.frequency.setTargetAtTime(d.rpm/35+20,t,.04);
+      motor.frequency.setTargetAtTime((d.rpm/35+20)*d.model.pitch,t,.04);
       filter.frequency.setTargetAtTime(160+d.rpm*.11,t,.04);
       hiss.gain.setTargetAtTime(d.drifting?Math.abs(d.slip)*2:0,t,.05);
     }
