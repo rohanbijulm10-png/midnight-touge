@@ -11,10 +11,14 @@ import {race} from './ai.js';
 import {highway,highwayContact} from './traffic.js';
 import {boss} from './boss.js';
 
+import {economy} from './economy.js';
+import {showroom} from './garageUI.js';
+
+const wallet=economy();
 const world=createScene(),{scene,camera}=world;
 const mountain=new T.Group();scene.add(mountain);createTrack(mountain);
 const car=createCar(scene),fx=effects(scene,car.root);
-const audio=engine(),ui=hud(car,audio,world);
+const audio=engine(),ui=hud(car,audio,world,wallet);
 let screen='title',previous='title',hood=false,orbit=0,camYaw=0,impact=0;
 const input=controls(action=>{
   if(action==='Escape')change(screen==='pause'?'hud':'pause');
@@ -25,9 +29,9 @@ const courses={};
 function session(mode){
   // Reuse course meshes across retries and reset their event state.
   for(const group of Object.values(courses))group.visible=false;
-  mountain.visible=mode!=='highway';
-  const player=driver();
-  const s={player,time:0,top:0,base:0,message:'',until:0};
+  mountain.visible=mode!=='highway'&&mode!=='boss';
+  const player=driver(wallet.equipped);
+  const s={mode,player,time:0,top:0,base:0,message:'',until:0};
   const notify=(message,duration=1.6)=>{s.message=message;s.until=s.time+duration};
   if(mode!=='drift'){
     const group=courses[mode]??=new T.Group();
@@ -45,7 +49,7 @@ function session(mode){
   s.tick=dt=>{
     s.time+=dt;
     if(s.time>s.until)s.message='';
-    step(player,input.keys,dt,s.traffic?highwayContact:undefined);
+    step(player,input.keys,dt,s.traffic?highwayContact:s.race?.route.contact);
     s.race?.tick(dt,s.time,notify);
     s.traffic?.tick(player,dt,notify);
     if(player.scrape)impact=.15;
@@ -55,6 +59,16 @@ function session(mode){
   return s;
 }
 let run=session('drift');
+const showroomUI=showroom(world,wallet,()=>{
+  car.root.visible=true;mountain.visible=true;
+  run=session('drift');change('title');
+});
+function openShop(garage){
+  change('showroom');car.root.visible=false;mountain.visible=false;
+  showroomUI.open(garage);
+}
+el('shop').onclick=()=>openShop(false);
+el('collection').onclick=()=>openShop(true);
 function change(next){
   screen=next;input.clear();ui.show(next);
   if(next==='hud')audio.start();else audio.stop();
@@ -65,7 +79,7 @@ function start(){
 }
 function finish(){
   if(ui.mode==='boss')run.taunt=boss.finish(run.race.done&&run.race.order()[0]===run.race.me);
-  ui.results(run);change('results');
+  wallet.settle(run);ui.results(run);change('results');
 }
 el('start').onclick=()=>ui.mode==='boss'?change('intro'):start();
 el('challenge').onclick=el('retry').onclick=start;
@@ -74,6 +88,7 @@ el('end').onclick=finish;
 el('settings').onclick=el('edit').onclick=()=>{previous=screen;change('options')};
 el('back').onclick=()=>change(previous);
 for(const button of document.querySelectorAll('.menu'))button.onclick=()=>{
+  if(screen==='pause')wallet.settle(run);
   run=session('drift');fx.reset();change('title');
 };
 window.addEventListener('blur',()=>{if(screen==='hud')change('pause')});
@@ -121,7 +136,8 @@ function frame(now){
     if(run.race?.done){accumulator=0;finish()}
   }else if(screen==='title')car.update(d,0);
   if(screen==='title'||screen==='hud')view(d,dt);
-  if(screen==='title'||screen==='hud')world.render();
+  if(screen==='showroom')showroomUI.view(dt);
+  if(['title','hud','showroom'].includes(screen))world.render();
   requestAnimationFrame(frame);
 }
 frame(last);

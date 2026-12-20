@@ -12,11 +12,44 @@ globalThis.document={createElement:()=>({getContext:()=>ctx})};
 globalThis.Path2D=class{};
 const T=await import('three');
 const {driver,step}=await import('../physics.js');
-const {sample}=await import('../track.js');
+const {cars,brands,edition}=await import('../carRoster.js');
+const {economy}=await import('../economy.js');
 const {race}=await import('../ai.js');
 const {highway,highwayContact}=await import('../traffic.js');
 const {effects}=await import('../effects.js');
 const {createCar}=await import('../car.js');
+
+const store=new Map();
+globalThis.localStorage={getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
+const wallet=economy();
+assert.equal(cars.length,51);
+assert.equal(new Set(cars.map(c=>c.id)).size,51);
+assert.deepEqual(brands.map(b=>cars.filter(c=>c.brand===b&&c.price).length),[7,7,6,7,6,6,6,5]);
+for(const metric of ['speed','accel','grip','brake']){
+  const factor=edition[metric]/Math.max(...cars.filter(c=>c.tier===4).map(c=>c[metric]));
+  assert.ok(factor>1.08&&factor<1.1);
+}
+assert.equal(wallet.balance,15000);
+assert.equal(wallet.equipped.id,'KAZE S15-R');
+assert.ok(!wallet.buy(edition)&&!wallet.buy(cars[2]));
+assert.ok(wallet.buy(cars[1])&&!wallet.buy(cars[1]));
+wallet.equip(cars[1]);wallet.customize(cars[1],{glow:true,finish:'Matte'});
+assert.equal(economy().balance,1000);
+assert.ok(economy().style(economy().equipped).glow);
+const demo=createCar(new T.Group());
+for(const c of cars){
+  demo.configure(c,wallet.style(c));
+  demo.update(driver(c),.01);
+  demo.root.updateMatrixWorld();
+  demo.root.traverse(obj=>{
+    if(!obj.isMesh)return;
+    obj.geometry.computeBoundingSphere();
+    assert.ok(Number.isFinite(obj.geometry.boundingSphere.radius)&&obj.matrixWorld.elements.every(Number.isFinite),c.id);
+  });
+}
+assert.equal(wallet.settle({mode:'drift',player:{points:125}}).amount,250);
+assert.equal(wallet.settle({mode:'highway',player:{pos:{z:-100}},traffic:{points:10}}).amount,180);
+console.log('All 51 builds, starter, purchases, customization and performance ratios OK');
 
 for(const duel of [false,true]){
   const group=new T.Group(),d=driver(),event=race(group,d,duel);
@@ -25,22 +58,32 @@ for(const duel of [false,true]){
   let t=0;
   // A scripted driver follows the inside lane through all gates.
   for(let m=0;m<event.total+1;m+=.5){
-    const p=sample(m,-5);
+    const p=event.route.sample(m,duel?event.route.bounds(m).center:-5);
     d.pos.copy(p.pos);d.index=p.index;d.speed=32;d.heading=p.yaw;
     t+=1/64;
     event.tick(1/64,t,text=>splits.push(text));
     if(event.done)break;
   }
   assert.equal(event.done,true);
-  assert.equal(splits.length,duel?4:12);
+  assert.equal(splits.length,12);
   assert.equal(event.order().length,duel?2:6);
   assert.ok(event.order().every(c=>c.distance>event.total*.55));
   assert.equal(event.me.time,t);
   console.log(duel?'Duel':'Circuit',event.order().map(c=>[c.name,Math.round(c.distance)]));
+  if(!duel)assert.equal(wallet.settle({mode:'race',race:event}).amount,85000);
   event.reset(driver());
   assert.equal(event.me.distance,0);
   assert.ok(!event.done&&event.order().every(c=>!c.time));
 }
+const me={};
+const finish=won=>({mode:'boss',race:{done:true,me,order:()=>won?[me,{}]:[{},me]}});
+wallet.settle(finish(false));assert.ok(!wallet.owns(edition));
+const win=finish(true),before=wallet.balance;
+wallet.settle(win);wallet.settle(win);
+assert.equal(economy().balance,before+500000);
+assert.ok(economy().owns(edition));
+console.log('Boss defeat, one-time run settlement and persistent unlock OK');
+
 const group=new T.Group(),traffic=highway(group);
 const d=driver(),first=group.children[8];
 function pass(speed,lateral){
